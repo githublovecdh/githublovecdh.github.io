@@ -13,7 +13,8 @@ timezone: 'Asia/Tokyo'
 
 # URL
 ## Set your site url here. For example, if you use GitHub Page, set url as 'https://username.github.io/project'
-url: https://cuidaniel.dpdns.org
+url: https://githublovecdh.github.io/cuidaniel.github.io
+root: /cuidaniel.github.io/
 permalink: :year/:month/:day/:title/
 permalink_defaults:
 pretty_urls:
