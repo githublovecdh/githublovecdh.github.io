@@ -292,7 +292,7 @@ aside:
       link: https://github.com/githublovecdh
   card_announcement:
     enable: true
-    content: This is my Blog
+    content: 这是在下的博客
   card_recent_post:
     enable: true
     # If set 0 will show all

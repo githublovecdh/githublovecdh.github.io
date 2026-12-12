@@ -4,16 +4,16 @@
 
 # Site
 title: 东海小筑
-subtitle: '海辺の小さな家'
-description: '写真と言葉の個人サイト'
-keywords: '個人サイト,写真,作品'
+subtitle: 东海的小小避风港
+description: 文章和图片的个人博客
+keywords: 个人博客,照片,文章
 author: cuidaniel
 language: zh-CN
-timezone: 'Asia/Tokyo'
+timezone: Asia/Tokyo
 
 # URL
 ## Set your site url here. For example, if you use GitHub Page, set url as 'https://username.github.io/project'
-url: https://cuidaniel.cn
+url: "https://cuidaniel.cn"
 root: /
 permalink: :year/:month/:day/:title/
 permalink_defaults:
