@@ -1,0 +1,15 @@
+# 转载文章链接数据（由 posts_tool「转载链接」页可视化编辑生成）
+# 结构：分组 class_name/class_desc + link_list[{name,link,avatar,descr}]
+# 修改后需重新 hexo generate / 运行 deploy-blog.bat 才会生效。
+
+- class_name: 转载文章
+  class_desc: 转载自其它平台的旧文，点击前往原文
+  link_list:
+    - name: 异乡情思-歌曲
+      link: https://www.bilibili.com/video/BV1pex5eTEub/?spm_id_from=333.1387.homepage.video_card.click&vd_source=7ca9ffe580e3c886744a0810d2ad4ddb
+      avatar: https://github.githubassets.com/favicons/favicon.png
+      descr: 这里放文章的一句话简介
+    - name: 示例转载文章二
+      link: https://hexo.io
+      avatar: https://hexo.io/favicon.ico
+      descr: 把 link/avatar/descr 换成你自己的即可

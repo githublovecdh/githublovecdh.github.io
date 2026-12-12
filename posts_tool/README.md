@@ -3,7 +3,9 @@
 一个本地网页小工具，针对本 Hexo 博客，提供两个功能：
 
 1. **站点配置编辑**：把博客里常用的可编辑项（标题、副标题、作者、URL/root、favicon、头像、页脚、公告等）列成表单，改完点保存即写回原配置文件（`_config.yml` / `_config.butterfly.yml`），**只替换对应行，保留注释和其它配置不变**。
+   - 其中 **favicon、头像** 是图片字段：带**预览图**和**「选择图片并上传」按钮**。选一张本地图后，工具会存到 `source/img/`（站点级，主题更新不会被覆盖），自动把路径填进输入框并刷新预览，最后仍需点「保存全部修改」写回配置。
 2. **投稿**：浏览并选择一个 `.md` 文件，填写 `title / date / tags / categories / description`，工具会生成 `hexo new` 风格的 front-matter 头部（若原文件已有头部会替换），并把文件**移动**到 `source/_posts/`。
+3. **转载链接**：可视化编辑 `source/_data/link.yml`（butterfly 友链数据）。可增删分组、增删链接卡片，每项含 标题/链接/头像/简介，保存即写回 YAML。页面通过 butterfly 的 `type: link` 友链机制渲染成卡片网格。
 
 ## 运行方式
 
@@ -24,6 +26,7 @@ node server.js
 | --- | --- |
 | `server.js` | 本地 HTTP 服务与全部 API（配置读写、目录浏览、投稿移动） |
 | `fields.js` | 精选可编辑字段定义（字段 → 文件 + key 路径） |
+| `links.js` | `source/_data/link.yml` 的解析与序列化（转载链接数据） |
 | `yaml-edit.js` | 轻量 YAML 路径读写器（按缩进栈定位键行，保留 CRLF/注释） |
 | `public/index.html` | 前端界面（两个标签页） |
 | `start-tool.bat` | 一键启动 |
@@ -32,6 +35,10 @@ node server.js
 
 - 默认端口 `4321`，可用环境变量覆盖：`set PORT=5000 && node server.js`。
 - 只监听 `127.0.0.1`，不对外网开放。
+
+## 关于投稿头部（front-matter）
+
+Hexo 的头部是 `hexo new` 创建文章时由 `scaffolds/post.md` 模板生成的，**不是 `hexo generate`（build）时自动添加**。build 阶段只读取每篇已有的 front-matter，不写入、不补全。本工具的「投稿」功能等同于替你执行 `hexo new` 那一步：生成头部 + 落到 `_posts`。
 
 ## 使用建议
 

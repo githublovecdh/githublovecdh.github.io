@@ -16,8 +16,8 @@ const FIELDS = [
   { id: 'url',          group: '站点信息', file: CONFIG_MAIN,  path: ['url'],          label: '站点 URL',        type: 'url', hint: '对外访问根地址，如 https://cuidaniel.cn' },
   { id: 'root',         group: '站点信息', file: CONFIG_MAIN,  path: ['root'],         label: '站点 root',       type: 'text', hint: '根域名访问填 /；子路径访问填 /仓库名/' },
 
-  { id: 'favicon',      group: '主题外观', file: CONFIG_THEME, path: ['favicon'],                 label: '网站图标 favicon', type: 'text', placeholder: '/img/favicon.png' },
-  { id: 'avatar_img',   group: '主题外观', file: CONFIG_THEME, path: ['avatar', 'img'],           label: '头像图片',         type: 'text', placeholder: '/img/butterfly-icon.png' },
+  { id: 'favicon',      group: '主题外观', file: CONFIG_THEME, path: ['favicon'],                 label: '网站图标 favicon', type: 'image', placeholder: '/img/favicon.png' },
+  { id: 'avatar_img',   group: '主题外观', file: CONFIG_THEME, path: ['avatar', 'img'],           label: '头像图片',         type: 'image', placeholder: '/img/butterfly-icon.png' },
   { id: 'footer_since', group: '主题外观', file: CONFIG_THEME, path: ['footer', 'owner', 'since'],label: '版权起始年份',     type: 'text', placeholder: '2025' },
   { id: 'footer_custom',group: '主题外观', file: CONFIG_THEME, path: ['footer', 'custom_text'],   label: '页脚自定义文字',   type: 'text', hint: '留空则不显示' },
   { id: 'announcement', group: '主题外观', file: CONFIG_THEME, path: ['aside', 'card_announcement', 'content'], label: '侧栏公告内容', type: 'text' },

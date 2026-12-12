@@ -11,11 +11,22 @@ const os = require('os');
 
 const { FIELDS, CONFIG_MAIN, CONFIG_THEME } = require('./fields');
 const yaml = require('./yaml-edit');
+const { parseLinks, serializeLinks } = require('./links');
 
 const ROOT = path.resolve(__dirname, '..');           // 博客根目录
 const MAIN = path.join(ROOT, CONFIG_MAIN);
 const THEME = path.join(ROOT, CONFIG_THEME);
 const POSTS_DIR = path.join(ROOT, 'source', '_posts');
+const LINK_FILE = path.join(ROOT, 'source', '_data', 'link.yml');
+const UPLOAD_IMG_DIR = path.join(ROOT, 'source', 'img');
+// 预览时按顺序在这些目录里找 /img/xxx 对应的真实文件
+const IMG_ROOTS = [
+  path.join(ROOT, 'source', 'img'),
+  path.join(ROOT, 'themes', 'butterfly', 'source', 'img'),
+  path.join(ROOT, 'public', 'img'),
+];
+const IMG_EXT = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.svg', '.bmp']);
+const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.bmp': 'image/bmp' };
 const PORT = Number(process.env.PORT || 4321);
 const HOST = '127.0.0.1';
 
@@ -151,10 +162,50 @@ function submitPost({ srcPath, title, date, tags, categories, description }) {
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let data = '';
-    req.on('data', c => { data += c; if (data.length > 5e6) reject(new Error('body too large')); });
+    req.on('data', c => { data += c; if (data.length > 2e7) reject(new Error('body too large')); });
     req.on('end', () => { try { resolve(data ? JSON.parse(data) : {}); } catch (e) { reject(e); } });
     req.on('error', reject);
   });
+}
+
+function safeImgName(name) {
+  let n = String(name || '').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '-').toLowerCase();
+  if (!/\.([a-z0-9]+)$/.test(n)) n += '.png';
+  const ext = path.extname(n).toLowerCase();
+  if (!IMG_EXT.has(ext)) n += '.png';
+  return n;
+}
+
+// 上传：{ name, dataBase64 } -> 存到 source/img，返回站点内路径 /img/name
+function uploadImage({ name, dataBase64 }) {
+  if (!dataBase64) throw new Error('缺少图片数据');
+  const fname = safeImgName(name);
+  if (!fs.existsSync(UPLOAD_IMG_DIR)) fs.mkdirSync(UPLOAD_IMG_DIR, { recursive: true });
+  const buf = Buffer.from(String(dataBase64).replace(/^data:[^,]+,/, ''), 'base64');
+  if (!buf.length) throw new Error('图片数据为空');
+  let target = path.join(UPLOAD_IMG_DIR, fname);
+  let i = 1;
+  while (fs.existsSync(target)) { target = path.join(UPLOAD_IMG_DIR, path.basename(fname, path.extname(fname)) + '-' + (i++) + path.extname(fname)); }
+  fs.writeFileSync(target, buf);
+  return { path: '/img/' + path.basename(target), saved: path.relative(ROOT, target) };
+}
+
+// 预览：把站点内路径 /img/xxx 解析到真实文件（限定在 IMG_ROOTS 内，防目录穿越）
+function resolveImg(relPath) {
+  let rel = String(relPath || '');
+  rel = rel.replace(/^https?:\/\/[^/]+/, '');
+  rel = rel.replace(/^\/+/, '');
+  rel = rel.replace(/^img\//, '');
+  if (!rel) return null;
+  const ext = path.extname(rel).toLowerCase();
+  if (!IMG_EXT.has(ext)) return null;
+  for (const root of IMG_ROOTS) {
+    const cand = path.resolve(root, rel);
+    if (cand.startsWith(path.resolve(root)) && fs.existsSync(cand) && fs.statSync(cand).isFile()) {
+      return { file: cand, mime: MIME[ext] || 'application/octet-stream' };
+    }
+  }
+  return null;
 }
 
 const server = http.createServer(async (req, res) => {
@@ -170,9 +221,33 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { results: writeConfig(b.values || {}) });
     }
     if (req.method === 'GET' && url.pathname === '/api/browse') return send(res, 200, browse(url.searchParams.get('dir') || ''));
+    if (req.method === 'GET' && url.pathname === '/api/links') {
+      let groups = [];
+      if (fs.existsSync(LINK_FILE)) { try { groups = parseLinks(fs.readFileSync(LINK_FILE, 'utf8')); } catch (e) { groups = []; } }
+      return send(res, 200, { groups, file: path.relative(ROOT, LINK_FILE) });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/links') {
+      const b = await readBody(req);
+      const groups = Array.isArray(b.groups) ? b.groups : [];
+      const dir = path.dirname(LINK_FILE);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(LINK_FILE, serializeLinks(groups), 'utf8');
+      return send(res, 200, { ok: true, count: groups.length, file: path.relative(ROOT, LINK_FILE) });
+    }
     if (req.method === 'POST' && url.pathname === '/api/submit') {
       const b = await readBody(req);
       return send(res, 200, submitPost(b));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/upload') {
+      const b = await readBody(req);
+      return send(res, 200, uploadImage(b));
+    }
+    if (req.method === 'GET' && url.pathname === '/api/img') {
+      const hit = resolveImg(url.searchParams.get('path'));
+      if (!hit) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('image not found'); }
+      const buf = fs.readFileSync(hit.file);
+      res.writeHead(200, { 'Content-Type': hit.mime, 'Cache-Control': 'no-cache' });
+      return res.end(buf);
     }
     return send(res, 404, { error: 'not found' });
   } catch (e) {

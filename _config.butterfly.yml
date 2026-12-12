@@ -18,7 +18,8 @@ nav:
   fixed: false
 
 menu:
-  # Home: / || fas fa-home
+  首页: / || fas fa-home
+  转载: /repost/ || fas fa-share
   # List||fas fa-list:
   #   Music: /music/ || fas fa-music
   #   Movie: /movies/ || fas fa-video
@@ -56,7 +57,7 @@ social:
 favicon: /img/favicon.png
 
 avatar:
-  img: /img/butterfly-icon.png
+  img: /img/img_20240411_131358.jpg
   effect: false
 
 # Disable all banner images
@@ -264,7 +265,7 @@ footer:
   copyright:
     enable: true
     version: true
-  custom_text:
+  custom_text: 这是页脚
 
 # --------------------------------------
 # Aside Settings
