@@ -150,7 +150,7 @@ index_top_img_height:
 
 # The subtitle on homepage
 subtitle:
-  enable: false
+  enable: true
   # Typewriter Effect
   effect: true
   # Customize typed.js
@@ -166,6 +166,9 @@ subtitle:
   source: false
   # If you close the typewriter effect, the subtitle will only show the first line of sub
   sub:
+    - 欢迎来到东海小筑
+    - 写真と言葉の個人サイト
+    - 在这里记录生活与思考
 
 # Article layout on the homepage
 # 1: Cover on the left, info on the right
