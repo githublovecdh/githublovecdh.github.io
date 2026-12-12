@@ -13,8 +13,8 @@ timezone: 'Asia/Tokyo'
 
 # URL
 ## Set your site url here. For example, if you use GitHub Page, set url as 'https://username.github.io/project'
-url: https://githublovecdh.github.io
-root: /
+url: https://githublovecdh.github.io/personal-website
+root: /personal-website/
 permalink: :year/:month/:day/:title/
 permalink_defaults:
 pretty_urls:

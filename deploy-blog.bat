@@ -33,8 +33,8 @@ if errorlevel 1 goto :fail
 echo.
 echo ============================================
 echo  Done! Actions is building. Live in 1-2 min:
-echo  https://githublovecdh.github.io/
-echo  Progress: https://github.com/githublovecdh/githublovecdh.github.io/actions
+echo  https://githublovecdh.github.io/personal-website/
+echo  Progress: https://github.com/githublovecdh/personal-website/actions
 echo ============================================
 pause
 goto :eof
