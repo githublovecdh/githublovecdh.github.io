@@ -12,6 +12,7 @@ const os = require('os');
 const { FIELDS, CONFIG_MAIN, CONFIG_THEME } = require('./fields');
 const yaml = require('./yaml-edit');
 const { parseLinks, serializeLinks } = require('./links');
+const music = require('./music');
 
 const ROOT = path.resolve(__dirname, '..');           // 博客根目录
 const MAIN = path.join(ROOT, CONFIG_MAIN);
@@ -19,6 +20,8 @@ const THEME = path.join(ROOT, CONFIG_THEME);
 const POSTS_DIR = path.join(ROOT, 'source', '_posts');
 const LINK_FILE = path.join(ROOT, 'source', '_data', 'link.yml');
 const UPLOAD_IMG_DIR = path.join(ROOT, 'source', 'img');
+const MUSIC_DIR = path.join(ROOT, 'source', 'music');
+const MUSIC_FILE = path.join(ROOT, 'source', 'js', 'music.js');
 // 预览时按顺序在这些目录里找 /img/xxx 对应的真实文件
 const IMG_ROOTS = [
   path.join(ROOT, 'source', 'img'),
@@ -159,10 +162,11 @@ function submitPost({ srcPath, title, date, tags, categories, description }) {
   return { target, title: finalTitle, hadFrontMatter: hasFm, removedSource: removed };
 }
 
-function readBody(req) {
+function readBody(req, maxBytes) {
+  const limit = maxBytes || 5e7;
   return new Promise((resolve, reject) => {
     let data = '';
-    req.on('data', c => { data += c; if (data.length > 2e7) reject(new Error('body too large')); });
+    req.on('data', c => { data += c; if (data.length > limit) reject(new Error('body too large')); });
     req.on('end', () => { try { resolve(data ? JSON.parse(data) : {}); } catch (e) { reject(e); } });
     req.on('error', reject);
   });
@@ -208,6 +212,17 @@ function resolveImg(relPath) {
   return null;
 }
 
+// 把 /music/xxx 解析为 source/music 下的真实文件（限定目录内，防目录穿越）
+function musicFile(relPath) {
+  let rel = String(relPath || '');
+  rel = rel.replace(/^https?:\/\/[^/]+/, '').replace(/^\/+/, '');
+  rel = rel.replace(/^music\//, '');
+  if (!rel) return null;
+  const cand = path.resolve(MUSIC_DIR, rel);
+  if (cand.startsWith(path.resolve(MUSIC_DIR) + path.sep) && fs.existsSync(cand) && fs.statSync(cand).isFile()) return cand;
+  return null;
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   try {
@@ -248,6 +263,37 @@ const server = http.createServer(async (req, res) => {
       const buf = fs.readFileSync(hit.file);
       res.writeHead(200, { 'Content-Type': hit.mime, 'Cache-Control': 'no-cache' });
       return res.end(buf);
+    }
+
+    // ---------- 音乐维护 ----------
+    if (req.method === 'GET' && url.pathname === '/api/music/browse') {
+      return send(res, 200, music.browse(MUSIC_DIR, url.searchParams.get('dir') || MUSIC_DIR));
+    }
+    if (req.method === 'GET' && url.pathname === '/api/music/list') {
+      return send(res, 200, music.listSongs({ ROOT, MUSIC_DIR, MUSIC_FILE }));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/music/add') {
+      const b = await readBody(req, 5e7);
+      return send(res, 200, music.addSongs({ ROOT, MUSIC_DIR, MUSIC_FILE, uploadImage }, b.paths || []));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/music/save') {
+      const b = await readBody(req, 5e7);
+      return send(res, 200, music.saveSongs({ ROOT, MUSIC_DIR, MUSIC_FILE }, b.items || []));
+    }
+    if (req.method === 'GET' && url.pathname === '/api/music/img') {
+      const f = musicFile(url.searchParams.get('path'));
+      if (!f || !music.IMG_EXT.has(path.extname(f).toLowerCase())) { res.writeHead(404); return res.end('not found'); }
+      const buf = fs.readFileSync(f);
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+      return res.end(buf);
+    }
+    if (req.method === 'GET' && url.pathname === '/api/music/audio') {
+      const f = musicFile(url.searchParams.get('path'));
+      if (!f) { res.writeHead(404); return res.end('not found'); }
+      const mime = music.resolveAudio(url.searchParams.get('path')) || 'application/octet-stream';
+      const stat = fs.statSync(f);
+      res.writeHead(200, { 'Content-Type': mime, 'Content-Length': stat.size, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-cache' });
+      return fs.createReadStream(f).pipe(res);
     }
     return send(res, 404, { error: 'not found' });
   } catch (e) {
