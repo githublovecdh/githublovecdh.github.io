@@ -123,7 +123,7 @@ title:
 date:
 ---</div>
         <div class="actions" style="margin-top:14px">
-          <button class="btn" id="submitBtn">生成并移动到 _posts</button>
+          <button class="btn" id="submitBtn">生成并复制到 _posts</button>
           <span class="msg" id="postMsg"></span>
         </div>
       </div>
@@ -331,7 +331,12 @@ async function submit(){
     const r=await api('/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({srcPath:selectedFile,title:$('#p_title').value,date:$('#p_date').value,tags:$('#p_tags').value,categories:$('#p_cats').value,description:$('#p_desc').value})});
     $('#postMsg').className='msg ok';
-    $('#postMsg').textContent='已生成 '+r.target.split(/[\\/]/).pop()+(r.removedSource?'（原文件已移动）':'（原文件保留）');
+    let msg='已生成 '+r.target.split(/[\\/]/).pop()+'（原文件已保留）';
+    const im=r.images||{}; const cp=im.copied||[], mi=im.missing||[];
+    if(cp.length) msg+='；图片已导入 '+cp.length+' 张';
+    if(mi.length) msg+='；'+mi.length+' 张图片未找到（已保留原引用）';
+    $('#postMsg').textContent=msg;
+    if(mi.length) console.warn('投稿图片未找到：', mi.map(x=>x.token+' → '+x.tried));
     selectedFile='';$('#p_title').value='';
   }catch(e){$('#postMsg').className='msg err';$('#postMsg').textContent=e.message;}
   $('#submitBtn').disabled=false;

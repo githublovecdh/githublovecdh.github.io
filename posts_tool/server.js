@@ -136,30 +136,168 @@ function buildFrontMatter({ title, date, tags, categories, description }) {
   return lines.join('\n');
 }
 
+// ---------- 投稿：正文内本地图片处理 ----------
+
+function decodeUri(s) {
+  try { return decodeURIComponent(s); } catch (e) { return s; }
+}
+function encodeUri(s) {
+  return String(s).split('/').map(seg => encodeURIComponent(seg)).join('/');
+}
+// 把图片引用 token 规整为本地相对/绝对路径；外链/锚点/data/已在站内的图返回 null
+function localImgToken(target) {
+  let t = String(target || '').trim();
+  if (t.startsWith('<') && t.endsWith('>')) t = t.slice(1, -1).trim();
+  if (!t) return null;
+  if (/^(https?:)?\/\//i.test(t)) return null;       // http(s) 或协议相对外链
+  if (/^(data|mailto|tel|javascript):/i.test(t)) return null;
+  if (t.startsWith('#')) return null;                 // 页内锚点
+  return t;
+}
+
+function processImages(body, mdDir, slug) {
+  const IMG_DIR = UPLOAD_IMG_DIR;
+  if (!fs.existsSync(IMG_DIR)) fs.mkdirSync(IMG_DIR, { recursive: true });
+  const used = new Set(fs.readdirSync(IMG_DIR).map(x => x.toLowerCase()));
+  const copied = new Map();   // 绝对源路径 -> { name, rel }
+  const skipped = new Map();  // 原始 token -> 原因
+  const missing = new Map();  // 原始 token -> 解析后的路径
+
+  // 纯 ASCII 化（站点里图片名全用 ASCII，避免 CJK/百分号编码路径在预览或托管上 404）：
+  // 保留字母数字与 . _ -，其余（含中文、空格、路径分隔）一律转 '-'，再收拢、去首尾。
+  function asciiSlug(s) {
+    return String(s || '')
+      .replace(/[^\w.~-]+/g, '-')
+      .replace(/~+/g, '-')
+      .replace(/-{2,}/g, '-')
+      .replace(/^[-.]+|[-.]+$/g, '')
+      .toLowerCase();
+  }
+
+  function uniqueName(origBase) {
+    const ext = path.extname(origBase).toLowerCase();
+    const rawStem = path.basename(origBase, path.extname(origBase));
+    const base = asciiSlug(rawStem) || 'img';
+    const prefix = asciiSlug(slug);
+    const stem = prefix ? (prefix + '-' + base) : base;
+    let cand = (candExt(stem, ext));
+    let i = 1;
+    while (used.has(cand.toLowerCase())) { cand = stem + '-' + (i++) + ext; }
+    used.add(cand.toLowerCase());
+    return cand;
+  }
+  function candExt(stem, ext) {
+    return IMG_EXT.has(ext) ? (stem + ext) : (stem + '.png');
+  }
+
+  function ensure(absSrc, origToken) {
+    const key = path.resolve(absSrc);
+    if (copied.has(key)) return copied.get(key);
+    // 图片本来就在 source/img 里（作者按站点习惯直接引用了它）：复用现有文件名，不再拷贝副本。
+    if (path.dirname(key) === path.resolve(IMG_DIR)) {
+      const nm = path.basename(key);
+      const info = { from: origToken, name: nm, rel: '/img/' + encodeUri(nm), saved: path.relative(ROOT, key) };
+      copied.set(key, info);
+      return info;
+    }
+    const cand = uniqueName(path.basename(key));
+    const dest = path.join(IMG_DIR, cand);
+    fs.copyFileSync(key, dest);
+    const info = { from: origToken, name: cand, rel: '/img/' + encodeUri(cand), saved: path.relative(ROOT, dest) };
+    copied.set(key, info);
+    return info;
+  }
+
+  // 解析引用 → 绝对路径；命中已有本地文件返回绝对路径，否则返回 null 并记录原因
+  function resolveLocal(token) {
+    const t = localImgToken(token);
+    if (t === null) { skipped.set(token, '外链/锚点，未处理'); return null; }
+    let clean = t.replace(/\s+["'(].*$/, '').trim();  // 去掉行内 title 部分
+    clean = decodeUri(clean);
+    if (clean.startsWith('<') && clean.endsWith('>')) clean = clean.slice(1, -1);
+    const abs = path.isAbsolute(clean) ? path.resolve(clean) : path.resolve(mdDir, clean);
+    if (fs.existsSync(abs) && fs.statSync(abs).isFile() && IMG_EXT.has(path.extname(abs).toLowerCase())) {
+      return abs;
+    }
+    // 兜底：作者可能已按站点习惯写成 `img/xxx` 或 `/img/xxx`（图片其实已在 source/img 里），
+    // 但相对草稿目录没找到。此时按文件名在 source/img 里查一次。
+    const inImg = path.join(IMG_DIR, path.basename(clean));
+    if (fs.existsSync(inImg) && fs.statSync(inImg).isFile() && IMG_EXT.has(path.extname(inImg).toLowerCase())) {
+      return inImg;
+    }
+    missing.set(token, abs);
+    return null;
+  }
+
+  function rewriteToken(token, kind) {
+    const abs = resolveLocal(token);
+    if (!abs) return null;
+    return ensure(abs, token);
+  }
+
+  // 1) 行内图片：![alt](target "title")
+  body = body.replace(
+    /(!\[[^\]]*\]\(\s*)(<[^>]*>|[^)\s]+)((?:\s+(?:"[^"]*"|'[^']*'))?\s*\))/g,
+    (m, head, target, tail) => {
+      const info = rewriteToken(target, 'md');
+      return info ? head + info.rel + tail : m;
+    }
+  );
+
+  // 2) HTML <img src="...">
+  body = body.replace(/<img\b[^>]*>/gi, (tag) => {
+    return tag.replace(/(\bsrc\s*=\s*)(["'])([^"']*)\2/i, (mm, pre, q, val) => {
+      const info = rewriteToken(val, 'html');
+      return info ? pre + q + info.rel + q : mm;
+    });
+  });
+
+  // 3) 引用式定义：[label]: target "title"
+  body = body.replace(
+    /^([ \t]*\[[^\]]+\]:[ \t]*)(<[^>]*>|[^\s]+)(.*)$/gm,
+    (m, head, target, tail) => {
+      const info = rewriteToken(target, 'ref');
+      return info ? head + info.rel + tail : m;
+    }
+  );
+
+  return {
+    body,
+    images: {
+      copied: Array.from(copied.values()).map(x => ({ from: x.from, saved: x.saved, rel: x.rel })),
+      missing: Array.from(missing.entries()).map(([token, abs]) => ({ token, tried: path.relative(ROOT, abs) || abs })),
+      skipped: Array.from(skipped.entries()).map(([token, reason]) => ({ token, reason })),
+    },
+  };
+}
+
 function submitPost({ srcPath, title, date, tags, categories, description }) {
   if (!srcPath || !fs.existsSync(srcPath)) throw new Error('源文件不存在: ' + srcPath);
   if (!fs.statSync(srcPath).isFile()) throw new Error('源不是文件: ' + srcPath);
   if (!fs.existsSync(POSTS_DIR)) fs.mkdirSync(POSTS_DIR, { recursive: true });
 
   const raw = fs.readFileSync(srcPath, 'utf8');
-  const { hasFm, body } = splitFrontMatter(raw);
+  const parts = splitFrontMatter(raw);
+  const hasFm = parts.hasFm;
+  let body = parts.body;
   const finalTitle = (title && title.trim()) || path.basename(srcPath, path.extname(srcPath));
+  const slug = slugify(finalTitle);
+
+  // 正文里的本地图片：拷入 source/img、去重命名、回填引用路径
+  const imgRes = processImages(body, path.dirname(srcPath), slug);
+  body = imgRes.body;
+
   const fm = buildFrontMatter({ title: finalTitle, date, tags, categories, description });
   const newContent = fm + '\n\n' + body.replace(/^\s*\n/, '');
 
-  const slug = slugify(finalTitle);
   let target = path.join(POSTS_DIR, slug + '.md');
   let i = 1;
   while (fs.existsSync(target)) { target = path.join(POSTS_DIR, slug + '-' + (i++) + '.md'); }
 
   fs.writeFileSync(target, newContent, 'utf8');
-  // 移动：删除原文件（若与目标不是同一文件）
-  let removed = false;
-  if (path.resolve(srcPath) !== path.resolve(target)) {
-    fs.unlinkSync(srcPath);
-    removed = true;
-  }
-  return { target, title: finalTitle, hadFrontMatter: hasFm, removedSource: removed };
+  // 复制：保留原文件，不删除（投稿仅在 _posts 生成一份，源草稿留在原处）
+  const removed = false;
+  return { target, title: finalTitle, hadFrontMatter: hasFm, removedSource: removed, sameFile: path.resolve(srcPath) === path.resolve(target), images: imgRes.images };
 }
 
 function readBody(req, maxBytes) {
@@ -301,7 +439,11 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, HOST, () => {
-  console.log('博客维护工具已启动: http://' + HOST + ':' + PORT);
-  console.log('博客根目录: ' + ROOT);
-});
+if (require.main === module) {
+  server.listen(PORT, HOST, () => {
+    console.log('博客维护工具已启动: http://' + HOST + ':' + PORT);
+    console.log('博客根目录: ' + ROOT);
+  });
+}
+
+module.exports = { processImages, submitPost, splitFrontMatter, buildFrontMatter, slugify };
