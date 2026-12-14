@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>博客维护工具</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --ink:#1f2329; --sub:#6b7280;
+    --line:#e5e7eb; --brand:#2563eb; --brand-ink:#fff; --ok:#16a34a; --warn:#d97706; --err:#dc2626;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;align-items:center;gap:16px}
+  header h1{font-size:16px;margin:0;font-weight:600}
+  .tabs{display:flex;gap:6px}
+  .tab{padding:7px 14px;border-radius:8px;cursor:pointer;color:var(--sub);border:1px solid transparent}
+  .tab.active{background:var(--brand);color:var(--brand-ink)}
+  main{max-width:860px;margin:20px auto;padding:0 16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+  .group-title{font-size:13px;color:var(--sub);margin:4px 0 12px;font-weight:600;letter-spacing:.5px}
+  .row{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center;margin-bottom:12px}
+  .row label{text-align:right;color:var(--ink)}
+  .row .hint{grid-column:2;color:var(--sub);font-size:12px;margin-top:-8px}
+  input[type=text],input[type=url],textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit;background:#fff}
+  input:focus,textarea:focus{outline:none;border-color:var(--brand)}
+  .file-tag{font-size:11px;color:var(--sub);margin-left:6px}
+  .btn{padding:9px 16px;border:none;border-radius:8px;background:var(--brand);color:#fff;cursor:pointer;font-size:14px}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .actions{display:flex;gap:10px;align-items:center;margin-top:6px}
+  .msg{font-size:13px;min-height:18px}
+  .msg.ok{color:var(--ok)} .msg.err{color:var(--err)} .msg.warn{color:var(--warn)}
+  .pathbar{display:flex;gap:8px;margin-bottom:12px}
+  .pathbar input{flex:1}
+  ul.list{list-style:none;padding:0;margin:0;border:1px solid var(--line);border-radius:8px;max-height:240px;overflow:auto}
+  ul.list li{padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;align-items:center;gap:8px}
+  ul.list li:last-child{border-bottom:none}
+  ul.list li:hover{background:#f0f5ff}
+  .ic{width:16px;text-align:center}
+  .selected{color:var(--brand);font-weight:600}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:680px){.two{grid-template-columns:1fr}.row{grid-template-columns:1fr}.row label{text-align:left}.row .hint{grid-column:1}}
+  .hidden{display:none}
+  .preview{background:#f8fafc;border:1px dashed var(--line);border-radius:8px;padding:10px;font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre;color:var(--sub)}
+  .imgwrap{display:flex;align-items:center;gap:12px;margin:-4px 0 12px;padding-left:160px}
+  .imgpv{width:64px;height:64px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#f8fafc}
+  .imgctl{display:flex;flex-direction:column;gap:6px}
+  @media(max-width:680px){.imgwrap{padding-left:0}}
+  .groupcard{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px;background:#fbfcfe}
+  .grow{display:grid;grid-template-columns:90px 1fr;gap:10px;align-items:center;margin-bottom:8px}
+  .grow label{color:var(--sub);text-align:right}
+  .g-head{display:flex;align-items:center;gap:10px;margin:10px 0;font-weight:600;color:var(--ink)}
+  .cards{display:flex;flex-direction:column;gap:10px}
+  .carditem{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fff}
+  .ci-head{display:flex;align-items:center;margin-bottom:8px}
+  .ci-title{font-weight:600;flex:1}
+  .ci-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+  .ci-grid label{display:block;font-size:12px;color:var(--sub);margin-bottom:2px}
+  .btn.sm{padding:5px 10px;font-size:12px}
+  @media(max-width:680px){.ci-grid{grid-template-columns:1fr}.grow{grid-template-columns:1fr}.grow label{text-align:left}}
+  .song{display:grid;grid-template-columns:56px 1fr;gap:12px;border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px;background:#fff;align-items:start}
+  .song .cover{width:56px;height:56px;border-radius:6px;object-fit:cover;background:#f0f2f5;border:1px solid var(--line)}
+  .song .nofill{display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:11px;text-align:center}
+  .song .fields{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
+  .song .fields input{padding:5px 8px;font-size:13px}
+  .song .row2{grid-column:1 / -1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .song .file{font-size:12px;color:var(--sub);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .badge{font-size:11px;padding:1px 7px;border-radius:10px}
+  .badge.in{background:#dcfce7;color:#166534}
+  .badge.none{background:#fef3c7;color:#92400e}
+  audio.mini{height:30px;max-width:100%}
+</style>
+</head>
+<body>
+<header>
+  <h1>博客维护工具</h1>
+  <div class="tabs">
+    <div class="tab active" data-tab="config">站点配置</div>
+    <div class="tab" data-tab="post">投稿</div>
+    <div class="tab" data-tab="links">转载链接</div>
+    <div class="tab" data-tab="music">音乐</div>
+  </div>
+</header>
+
+<main>
+  <!-- 配置编辑 -->
+  <section id="tab-config">
+    <div class="card">
+      <div id="configForm"><div class="msg">加载中…</div></div>
+      <div class="actions">
+        <button class="btn" id="saveBtn">保存全部修改</button>
+        <button class="btn ghost" id="reloadBtn">重新读取</button>
+        <span class="msg" id="cfgMsg"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 投稿 -->
+  <section id="tab-post" class="hidden">
+    <div class="two">
+      <div class="card">
+        <div class="group-title">1. 选择要投稿的 .md 文件</div>
+        <div class="pathbar">
+          <input type="text" id="dirInput" placeholder="目录路径" />
+          <button class="btn ghost" id="goDir">进入</button>
+          <button class="btn ghost" id="upDir">上级</button>
+        </div>
+        <ul class="list" id="fileList"><li>加载中…</li></ul>
+        <div class="actions"><span class="msg" id="pickMsg">未选择文件</span></div>
+      </div>
+      <div class="card">
+        <div class="group-title">2. 填写头部信息（hexo front-matter）</div>
+        <div class="row"><label>标题</label><input type="text" id="p_title" placeholder="留空则用文件名" /></div>
+        <div class="row"><label>日期</label><input type="text" id="p_date" placeholder="留空自动填当前时间" /></div>
+        <div class="row"><label>标签</label><input type="text" id="p_tags" placeholder="逗号分隔，如 技术,随笔" /></div>
+        <div class="row"><label>分类</label><input type="text" id="p_cats" placeholder="逗号分隔，如 技术" /></div>
+        <div class="row"><label>描述</label><input type="text" id="p_desc" placeholder="摘要，可留空" /></div>
+        <div class="group-title" style="margin-top:14px">将生成的头部预览</div>
+        <div class="preview" id="fmPreview">---
+title:
+date:
+---</div>
+        <div class="actions" style="margin-top:14px">
+          <button class="btn" id="submitBtn">生成并移动到 _posts</button>
+          <span class="msg" id="postMsg"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 转载链接编辑 -->
+  <section id="tab-links" class="hidden">
+    <div class="card">
+      <div class="actions" style="margin-bottom:12px">
+        <button class="btn ghost" id="addGroupBtn">+ 添加分组</button>
+        <button class="btn" id="saveLinksBtn">保存全部</button>
+        <button class="btn ghost" id="reloadLinksBtn">重新读取</button>
+        <span class="msg" id="linksMsg"></span>
+      </div>
+      <div id="linksWrap"><div class="msg">加载中…</div></div>
+      <div class="hint" style="margin-top:10px;color:var(--sub);font-size:12px">
+        数据写入 <code>source/_data/link.yml</code>，页面通过 butterfly 友链机制渲染成卡片。保存后记得运行 deploy-blog.bat 发布。
+      </div>
+    </div>
+  </section>
+
+  <!-- 音乐维护 -->
+  <section id="tab-music" class="hidden">
+    <div class="two">
+      <div class="card">
+        <div class="group-title">1. 浏览并选择本地音频（可多选）</div>
+        <div class="pathbar">
+          <input type="text" id="m_dirInput" placeholder="音频所在目录，如 G:\mp3" />
+          <button class="btn ghost" id="m_goDir">进入</button>
+          <button class="btn ghost" id="m_upDir">上级</button>
+        </div>
+        <ul class="list" id="m_audioList"><li>加载中…</li></ul>
+        <div class="actions"><span class="msg" id="m_pickMsg">未选择文件</span></div>
+        <div class="actions"><button class="btn" id="m_importBtn">导入所选（自动抽取内嵌封面）</button></div>
+      </div>
+
+      <div class="card">
+        <div class="group-title">2. 播放列表 · 保存时同步到 source/music/</div>
+        <div class="actions" style="margin-bottom:10px">
+          <button class="btn" id="m_saveBtn">保存并同步</button>
+          <button class="btn ghost" id="m_reloadBtn">重新读取</button>
+          <span class="msg" id="m_msg"></span>
+        </div>
+        <div id="m_listWrap"><div class="msg">加载中…</div></div>
+        <div class="hint" style="margin-top:10px;color:var(--sub);font-size:12px">
+          内嵌封面会自动抽取到 <code>source/music/</code>；没有内嵌封面的歌，点“设置封面”自行上传。
+          保存后 <code>source/js/music.js</code> 的 PLAYLIST 会更新，未再被引用的旧音频/封面会移入回收站。
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+let selectedFile = '';
+
+// tabs
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  const tab = t.dataset.tab;
+  $('#tab-config').classList.toggle('hidden', tab !== 'config');
+  $('#tab-post').classList.toggle('hidden', tab !== 'post');
+  $('#tab-links').classList.toggle('hidden', tab !== 'links');
+  $('#tab-music').classList.toggle('hidden', tab !== 'music');
+  if (tab === 'links' && !linksLoaded) loadLinks();
+  if (tab === 'music' && !musicLoaded) { musicBrowse(''); loadSongs(); }
+});
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || '请求失败');
+  return j;
+}
+
+// ---------- 配置 ----------
+async function loadConfig() {
+  $('#cfgMsg').textContent = '';
+  const { fields, root } = await api('/api/config');
+  $('#configForm').innerHTML = '';
+  const groups = {};
+  fields.forEach(f => { (groups[f.group] = groups[f.group] || []).push(f); });
+  for (const g of Object.keys(groups)) {
+    const gt = document.createElement('div'); gt.className = 'group-title'; gt.textContent = g;
+    $('#configForm').appendChild(gt);
+    groups[g].forEach(f => {
+      const row = document.createElement('div'); row.className = 'row';
+      const lab = document.createElement('label');
+      lab.innerHTML = f.label + '<span class="file-tag">' + f.file + '</span>';
+      const inp = document.createElement('input');
+      inp.type = f.type === 'url' ? 'url' : 'text';
+      inp.id = 'f_' + f.id; inp.value = f.value || ''; inp.placeholder = f.placeholder || '';
+      inp.dataset.file = f.file; inp.dataset.path = f.path;
+      row.appendChild(lab); row.appendChild(inp);
+      $('#configForm').appendChild(row);
+      if (f.type === 'image') {
+        const wrap = document.createElement('div'); wrap.className = 'imgwrap';
+        wrap.innerHTML =
+          '<img class="imgpv" alt="预览" />' +
+          '<div class="imgctl">' +
+            '<button type="button" class="btn ghost pickBtn">选择图片并上传</button>' +
+            '<input type="file" class="fileInput hidden" accept="image/*" />' +
+            '<span class="msg imgmsg"></span>' +
+          '</div>';
+        $('#configForm').appendChild(wrap);
+        const pv = wrap.querySelector('.imgpv');
+        const fileIn = wrap.querySelector('.fileInput');
+        const imgMsg = wrap.querySelector('.imgmsg');
+        const refresh = () => {
+          const p = inp.value.trim();
+          pv.src = p ? ('/api/img?path=' + encodeURIComponent(p) + '&t=' + Date.now()) : '';
+          pv.style.display = p ? 'block' : 'none';
+        };
+        pv.onerror = () => { pv.style.display = 'none'; };
+        inp.addEventListener('input', refresh);
+        refresh();
+        wrap.querySelector('.pickBtn').onclick = () => fileIn.click();
+        fileIn.onchange = async () => {
+          const file = fileIn.files[0]; if (!file) return;
+          imgMsg.className = 'msg imgmsg'; imgMsg.textContent = '上传中…';
+          try {
+            const dataUrl = await new Promise((resolve, reject) => {
+              const fr = new FileReader();
+              fr.onload = () => resolve(fr.result); fr.onerror = reject; fr.readAsDataURL(file);
+            });
+            const up = await api('/api/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ name: file.name, dataBase64: dataUrl }) });
+            inp.value = up.path; refresh();
+            imgMsg.className = 'msg ok'; imgMsg.textContent = '已存到 ' + up.saved + '，别忘了点“保存全部修改”';
+          } catch (e) { imgMsg.className = 'msg err'; imgMsg.textContent = e.message; }
+          fileIn.value = '';
+        };
+      }
+      if (f.hint) { const h = document.createElement('div'); h.className = 'hint'; h.textContent = f.hint; $('#configForm').appendChild(h); }
+    });
+  }
+}
+
+async function saveConfig() {
+  const values = {};
+  document.querySelectorAll('#configForm input').forEach(i => { values[i.id.slice(2)] = i.value; });
+  $('#saveBtn').disabled = true; $('#cfgMsg').className = 'msg'; $('#cfgMsg').textContent = '保存中…';
+  try {
+    const { results } = await api('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ values }) });
+    const changed = results.filter(r => r.ok && r.changed).length;
+    const failed = results.filter(r => !r.ok);
+    if (failed.length) { $('#cfgMsg').className = 'msg err'; $('#cfgMsg').textContent = '部分失败：' + failed.map(f => f.error).join('; '); }
+    else { $('#cfgMsg').className = 'msg ok'; $('#cfgMsg').textContent = '已保存（' + changed + ' 项有变更）。记得运行 deploy-blog.bat 发布。'; }
+  } catch (e) { $('#cfgMsg').className = 'msg err'; $('#cfgMsg').textContent = e.message; }
+  $('#saveBtn').disabled = false;
+}
+
+$('#saveBtn').onclick = saveConfig;
+$('#reloadBtn').onclick = loadConfig;
+
+// ---------- 投稿 ----------
+async function browse(dir) {
+  $('#pickMsg').className = 'msg'; $('#pickMsg').textContent = '未选择文件';
+  try {
+    const b = await api('/api/browse?dir=' + encodeURIComponent(dir || ''));
+    $('#dirInput').value = b.dir;
+    const ul = $('#fileList'); ul.innerHTML = '';
+    b.dirs.forEach(d => {
+      const li = document.createElement('li'); li.innerHTML = '<span class="ic">📁</span>' + esc(d);
+      li.onclick = () => browse(b.dir + '/' + d); ul.appendChild(li);
+    });
+    b.mds.forEach(m => {
+      const li = document.createElement('li'); li.innerHTML = '<span class="ic">📄</span>' + esc(m.name);
+      li.onclick = () => {
+        document.querySelectorAll('#fileList li').forEach(x => x.classList.remove('selected'));
+        li.classList.add('selected'); selectedFile = m.full;
+        if (!$('#p_title').value) $('#p_title').value = m.name.replace(/\.mdx?$/i, '');
+        $('#pickMsg').className = 'msg ok'; $('#pickMsg').textContent = '已选：' + m.name;
+        updatePreview();
+      };
+      ul.appendChild(li);
+    });
+    if (!ul.children.length) ul.innerHTML = '<li>（此目录没有 .md 文件）</li>';
+  } catch (e) { $('#fileList').innerHTML = '<li>' + esc(e.message) + '</li>'; }
+}
+
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+
+function fmtNow(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;}
+
+function updatePreview(){
+  const t=$('#p_title').value||'（文件名）';
+  const dt=$('#p_date').value||fmtNow();
+  let fm='---\ntitle: '+t+'\ndate: '+dt;
+  const tg=$('#p_tags').value.trim(); if(tg) fm+='\ntags: ['+tg+']';
+  const ct=$('#p_cats').value.trim(); if(ct) fm+='\ncategories: ['+ct+']';
+  const ds=$('#p_desc').value.trim(); if(ds) fm+='\ndescription: '+ds;
+  fm+='\n---';
+  $('#fmPreview').textContent=fm;
+}
+['p_title','p_date','p_tags','p_cats','p_desc'].forEach(id=>$('#'+id).addEventListener('input',updatePreview));
+
+async function submit(){
+  if(!selectedFile){$('#postMsg').className='msg err';$('#postMsg').textContent='请先选择 .md 文件';return;}
+  $('#submitBtn').disabled=true;$('#postMsg').className='msg';$('#postMsg').textContent='处理中…';
+  try{
+    const r=await api('/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({srcPath:selectedFile,title:$('#p_title').value,date:$('#p_date').value,tags:$('#p_tags').value,categories:$('#p_cats').value,description:$('#p_desc').value})});
+    $('#postMsg').className='msg ok';
+    $('#postMsg').textContent='已生成 '+r.target.split(/[\\/]/).pop()+(r.removedSource?'（原文件已移动）':'（原文件保留）');
+    selectedFile='';$('#p_title').value='';
+  }catch(e){$('#postMsg').className='msg err';$('#postMsg').textContent=e.message;}
+  $('#submitBtn').disabled=false;
+}
+$('#submitBtn').onclick=submit;
+$('#goDir').onclick=()=>browse($('#dirInput').value);
+$('#upDir').onclick=()=>{const c=$('#dirInput').value.replace(/[\\/]+$/,'');const i=Math.max(c.lastIndexOf('/'),c.lastIndexOf('\\'));browse(i>0?c.slice(0,i):c);};
+
+// ---------- 转载链接 ----------
+let linksLoaded = false;
+let groups = [];
+
+async function loadLinks() {
+  try {
+    const d = await api('/api/links');
+    groups = d.groups || [];
+    linksLoaded = true;
+    renderLinks();
+  } catch (e) { $('#linksWrap').innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; }
+}
+
+function renderLinks() {
+  const wrap = $('#linksWrap'); wrap.innerHTML = '';
+  if (!groups.length) { wrap.innerHTML = '<div class="msg">还没有分组，点“+ 添加分组”。</div>'; return; }
+  groups.forEach((g, gi) => {
+    const gc = document.createElement('div'); gc.className = 'groupcard';
+    gc.innerHTML =
+      '<div class="grow"><label>分组名</label><input type="text" class="g-name" value="' + esc(g.class_name) + '"></div>' +
+      '<div class="grow"><label>分组描述</label><input type="text" class="g-desc" value="' + esc(g.class_desc) + '"></div>' +
+      '<div class="g-head"><span>链接卡片</span><button class="btn ghost sm addCard">+ 添加链接</button>' +
+      '<button class="btn ghost sm delGroup" style="margin-left:auto">删除分组</button></div>' +
+      '<div class="cards"></div>';
+    wrap.appendChild(gc);
+    const cardsBox = gc.querySelector('.cards');
+    (g.link_list || []).forEach((it, ci) => cardsBox.appendChild(cardEl(it, gi, ci)));
+    gc.querySelector('.g-name').oninput = e => g.class_name = e.target.value;
+    gc.querySelector('.g-desc').oninput = e => g.class_desc = e.target.value;
+    gc.querySelector('.addCard').onclick = () => {
+      const it = { name: '', link: '', avatar: '', descr: '' };
+      g.link_list.push(it); cardsBox.appendChild(cardEl(it, gi, g.link_list.length - 1));
+    };
+    gc.querySelector('.delGroup').onclick = () => { groups.splice(gi, 1); renderLinks(); };
+  });
+}
+
+function cardEl(it, gi, ci) {
+  const el = document.createElement('div'); el.className = 'carditem';
+  el.innerHTML =
+    '<div class="ci-head"><span class="ci-title"></span><button class="btn ghost sm delCard">删除</button></div>' +
+    '<div class="ci-grid">' +
+      '<div><label>标题</label><input type="text" class="c-name" value="' + esc(it.name) + '"></div>' +
+      '<div><label>链接</label><input type="url" class="c-link" value="' + esc(it.link) + '" placeholder="https://"></div>' +
+      '<div><label>头像</label><input type="text" class="c-avatar" value="' + esc(it.avatar) + '"></div>' +
+      '<div><label>简介</label><input type="text" class="c-descr" value="' + esc(it.descr) + '"></div>' +
+    '</div>';
+  el.querySelector('.ci-title').textContent = it.name || '（未命名）';
+  el.querySelector('.c-name').oninput = e => { it.name = e.target.value; el.querySelector('.ci-title').textContent = e.target.value || '（未命名）'; };
+  el.querySelector('.c-link').oninput = e => it.link = e.target.value;
+  el.querySelector('.c-avatar').oninput = e => it.avatar = e.target.value;
+  el.querySelector('.c-descr').oninput = e => it.descr = e.target.value;
+  el.querySelector('.delCard').onclick = () => { groups[gi].link_list.splice(ci, 1); renderLinks(); };
+  return el;
+}
+
+async function saveLinks() {
+  $('#saveLinksBtn').disabled = true; $('#linksMsg').className = 'msg'; $('#linksMsg').textContent = '保存中…';
+  try {
+    const r = await api('/api/links', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ groups }) });
+    $('#linksMsg').className = 'msg ok'; $('#linksMsg').textContent = '已保存到 ' + r.file + '（' + r.count + ' 个分组）。运行 deploy-blog.bat 发布。';
+  } catch (e) { $('#linksMsg').className = 'msg err'; $('#linksMsg').textContent = e.message; }
+  $('#saveLinksBtn').disabled = false;
+}
+
+$('#addGroupBtn').onclick = () => { groups.push({ class_name: '新分组', class_desc: '', link_list: [] }); renderLinks(); };
+$('#saveLinksBtn').onclick = saveLinks;
+$('#reloadLinksBtn').onclick = () => { linksLoaded = false; loadLinks(); };
+
+// ---------- 音乐维护 ----------
+let musicLoaded = false;
+let songs = [];                 // [{name,artist,url,cover,embedded?}]
+let mChecked = new Set();       // 勾选的音频 full 路径
+
+function coverSrc(p) {
+  if (!p) return '';
+  if (p.indexOf('/music/') === 0) return '/api/music/img?path=' + encodeURIComponent(p) + '&t=' + Date.now();
+  return '/api/img?path=' + encodeURIComponent(p) + '&t=' + Date.now();
+}
+function audioSrc(p) { return '/api/music/audio?path=' + encodeURIComponent(p); }
+function fmtSize(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : (b / 1024).toFixed(0) + ' KB'; }
+
+async function musicBrowse(dir) {
+  mChecked.clear();
+  try {
+    const b = await api('/api/music/browse?dir=' + encodeURIComponent(dir || ''));
+    $('#m_dirInput').value = b.dir;
+    const ul = $('#m_audioList'); ul.innerHTML = '';
+    b.dirs.forEach(d => {
+      const li = document.createElement('li'); li.innerHTML = '<span class="ic">📁</span>' + esc(d);
+      li.onclick = () => musicBrowse(b.dir + '\\' + d); ul.appendChild(li);
+    });
+    b.audios.forEach(a => {
+      const li = document.createElement('li');
+      li.innerHTML = '<input type="checkbox" style="width:auto" /> <span class="ic">🎵</span>' + esc(a.name) +
+        ' <span class="file-tag">' + fmtSize(a.size) + '</span>';
+      const cb = li.querySelector('input');
+      cb.onclick = e => e.stopPropagation();
+      cb.onchange = () => toggleCheck(a.full, cb.checked);
+      li.onclick = () => { cb.checked = !cb.checked; toggleCheck(a.full, cb.checked); };
+      ul.appendChild(li);
+    });
+    if (!b.audios.length && !b.dirs.length) ul.innerHTML = '<li>（此目录没有音频文件）</li>';
+    updatePickMsg();
+  } catch (e) { $('#m_audioList').innerHTML = '<li>' + esc(e.message) + '</li>'; }
+}
+function toggleCheck(full, on) { if (on) mChecked.add(full); else mChecked.delete(full); updatePickMsg(); }
+function updatePickMsg() {
+  const n = mChecked.size;
+  $('#m_pickMsg').className = 'msg' + (n ? ' ok' : '');
+  $('#m_pickMsg').textContent = n ? ('已勾选 ' + n + ' 个文件') : '未选择文件';
+}
+
+async function importSongs() {
+  if (!mChecked.size) { $('#m_msg').className = 'msg warn'; $('#m_msg').textContent = '请先在左侧勾选音频'; return; }
+  const btn = $('#m_importBtn'); btn.disabled = true;
+  $('#m_msg').className = 'msg'; $('#m_msg').textContent = '导入中，正在抽取内嵌封面…';
+  try {
+    const r = await api('/api/music/add', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paths: [...mChecked] }) });
+    let ok = 0, fail = 0, needCover = 0;
+    r.items.forEach(it => {
+      if (it.error) { fail++; return; }
+      songs.push(it); ok++; if (!it.cover) needCover++;
+    });
+    renderSongs();
+    mChecked.clear(); updatePickMsg();
+    $('#m_msg').className = fail ? 'msg warn' : 'msg ok';
+    $('#m_msg').textContent = '已导入 ' + ok + ' 首' + (fail ? '，失败 ' + fail : '') + (needCover ? '，其中 ' + needCover + ' 首需手动设置封面' : '') + '。别忘了点“保存并同步”。';
+  } catch (e) { $('#m_msg').className = 'msg err'; $('#m_msg').textContent = e.message; }
+  btn.disabled = false;
+}
+
+async function loadSongs() {
+  try {
+    const d = await api('/api/music/list');
+    songs = d.items || []; musicLoaded = true; renderSongs();
+  } catch (e) { $('#m_listWrap').innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; }
+}
+
+function renderSongs() {
+  const wrap = $('#m_listWrap'); wrap.innerHTML = '';
+  if (!songs.length) { wrap.innerHTML = '<div class="msg">列表为空。左边选歌点“导入”，或保存后这里会显示已托管的歌曲。</div>'; return; }
+  songs.forEach((it, i) => wrap.appendChild(songEl(it, i)));
+}
+
+function songEl(it, i) {
+  const el = document.createElement('div'); el.className = 'song';
+  el.innerHTML =
+    (it.cover ? '<img class="cover" alt="" />' : '<div class="cover nofill">无封面<br>请设置</div>') +
+    '<div>' +
+      '<div class="fields">' +
+        '<div><label>歌名</label><input type="text" class="s-name" value="' + esc(it.name) + '"></div>' +
+        '<div><label>歌手</label><input type="text" class="s-artist" value="' + esc(it.artist) + '"></div>' +
+      '</div>' +
+      '<div class="row2">' +
+        '<span class="file">' + esc((it.url || '').split('/').pop()) + '</span>' +
+        (it.cover ? '' : '<span class="badge none">需设置封面</span>') +
+        '<button class="btn ghost sm s-cover">' + (it.cover ? '更换封面' : '设置封面') + '</button>' +
+        '<input type="file" class="s-file hidden" accept="image/*" />' +
+        '<button class="btn ghost sm s-play">试听</button>' +
+        '<button class="btn ghost sm s-del" style="margin-left:auto">删除</button>' +
+      '</div>' +
+      '<div class="s-audiobox row2 hidden"><audio class="mini" controls preload="none"></audio></div>' +
+    '</div>';
+  if (it.cover) el.querySelector('.cover').src = coverSrc(it.cover);
+  el.querySelector('.s-name').oninput = e => it.name = e.target.value;
+  el.querySelector('.s-artist').oninput = e => it.artist = e.target.value;
+  el.querySelector('.s-del').onclick = () => { songs.splice(i, 1); renderSongs(); };
+  el.querySelector('.s-play').onclick = () => {
+    const box = el.querySelector('.s-audiobox'); box.classList.toggle('hidden');
+    const au = box.querySelector('audio');
+    if (!box.classList.contains('hidden')) { au.src = audioSrc(it.url); au.play().catch(() => {}); }
+    else au.pause();
+  };
+  const fileIn = el.querySelector('.s-file');
+  el.querySelector('.s-cover').onclick = () => fileIn.click();
+  fileIn.onchange = async () => {
+    const file = fileIn.files[0]; if (!file) return;
+    try {
+      const dataUrl = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(file); });
+      const ext = (file.name.match(/\.[a-z0-9]+$/i) || ['.jpg'])[0];
+      const up = await api('/api/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: (it.name || 'cover') + '-cover' + ext, dataBase64: dataUrl }) });
+      it.cover = up.path; it.embedded = false; renderSongs();
+      $('#m_msg').className = 'msg ok'; $('#m_msg').textContent = '封面已设为 ' + up.path + '（保存后生效）';
+    } catch (e) { $('#m_msg').className = 'msg err'; $('#m_msg').textContent = e.message; }
+    fileIn.value = '';
+  };
+  return el;
+}
+
+async function saveSongs() {
+  const btn = $('#m_saveBtn'); btn.disabled = true;
+  $('#m_msg').className = 'msg'; $('#m_msg').textContent = '保存中…';
+  try {
+    const payload = songs.map(x => ({ name: x.name, artist: x.artist, url: x.url, cover: x.cover }));
+    const r = await api('/api/music/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: payload }) });
+    $('#m_msg').className = 'msg ok';
+    $('#m_msg').textContent = '已保存 ' + r.count + ' 首到 ' + r.file + (r.removed && r.removed.length ? ('；清理旧文件 ' + r.removed.length + ' 个（回收站）') : '') + '。运行 deploy-blog.bat 发布。';
+    loadSongs();
+  } catch (e) { $('#m_msg').className = 'msg err'; $('#m_msg').textContent = e.message; }
+  btn.disabled = false;
+}
+
+$('#m_goDir').onclick = () => musicBrowse($('#m_dirInput').value);
+$('#m_upDir').onclick = () => { const c = $('#m_dirInput').value.replace(/[\\/]+$/, ''); const i = Math.max(c.lastIndexOf('\\'), c.lastIndexOf('/')); musicBrowse(i > 2 ? c.slice(0, i) : c); };
+$('#m_importBtn').onclick = importSongs;
+$('#m_saveBtn').onclick = saveSongs;
+$('#m_reloadBtn').onclick = () => { musicLoaded = false; loadSongs(); };
+
+loadConfig();
+browse('');
+</script>
+</body>
+</html>

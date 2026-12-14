@@ -227,7 +227,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   try {
     if (req.method === 'GET' && url.pathname === '/') {
-      const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+      const html = fs.readFileSync(path.join(__dirname, 'web', 'index.html'), 'utf8');
       return send(res, 200, html, { 'Content-Type': 'text/html; charset=utf-8' });
     }
     if (req.method === 'GET' && url.pathname === '/api/config') return send(res, 200, { fields: readConfig(), root: ROOT });

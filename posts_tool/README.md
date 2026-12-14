@@ -31,8 +31,10 @@ node server.js
 | `music.js` | 音乐维护后端：浏览/导入/抽封面/写回 PLAYLIST/回收站清理 |
 | `id3.js` | 纯 Node 的 ID3v2 解析（读内嵌封面 APIC 与标题/歌手） |
 | `yaml-edit.js` | 轻量 YAML 路径读写器（按缩进栈定位键行，保留 CRLF/注释） |
-| `public/index.html` | 前端界面（四个标签页） |
+| `web/index.html` | 前端界面（四个标签页） |
 | `start-tool.bat` | 一键启动 |
+
+> 前端目录叫 `web/` 而非 `public/`：因为仓库根 `.gitignore` 里有 `public/` 规则（用于忽略 Hexo 构建产物），会把 `posts_tool/public` 一并忽略、无法提交。改名 `web` 即可正常纳入 git。
 
 ## 配置项与端口
 
