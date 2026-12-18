@@ -1074,15 +1074,8 @@ css_prefix: true
 inject:
   head:
     - <link rel="stylesheet" href="/css/custom.css">
-    # APlayer 样式（背景音乐播放器，已自托管到站点，不依赖 CDN）
-    - <link rel="stylesheet" href="/vendor/aplayer/APlayer.min.css">
     # - <link rel="stylesheet" href="/xxx.css">
   bottom:
-    # ===== 背景音乐：APlayer + 本地自托管音频（右下角常驻）=====
-    # 1. 加载 APlayer（已自托管到 source/vendor/aplayer，国内无需 CDN）
-    - <script src="/vendor/aplayer/APlayer.min.js"></script>
-    # 2. 初始化脚本：音乐列表写在 source/js/music.js 的 PLAYLIST 里
-    - <script src="/js/music.js"></script>
     # - <script src="xxxx"></script>
 
 # CDN Settings
