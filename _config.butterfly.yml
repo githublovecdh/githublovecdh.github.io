@@ -1096,6 +1096,8 @@ CDN:
   custom_format:
 
   option:
+    # Serve Font Awesome locally (jsdelivr is unreliable in CN -> icons were tofu boxes)
+    fontawesome: /fontawesome/css/all.min.css
     # abcjs_basic_js:
     # activate_power_mode:
     # algolia_js:
