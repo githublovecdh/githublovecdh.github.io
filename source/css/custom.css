@@ -1,47 +1,7 @@
 /* ============================================================
-   Homepage banner: cozy "东海小筑 · 避风港湾" cover + 【东海小筑】
-   Targets ONLY the home full-page header (#page-header.full_page).
-   Cover image: source/img/home-cover.jpg (served at /img/home-cover.jpg)
+   Homepage banner styling was removed.
+   The blog home (/blog/) intentionally shows posts directly with
+   NO full-page cover banner. This is controlled in
+   _config.butterfly.yml -> index_img: false  (header = not-top-img).
+   The portal landing page (/) is a standalone source/index.html.
    ============================================================ */
-
-/* Warm sheltered-harbor cover as the home banner background */
-#page-header.full_page {
-  background-color: #20415a !important;
-  background-image: url(/img/home-cover.jpg) !important;
-  background-position: center center !important;
-  background-size: cover !important;
-  background-repeat: no-repeat !important;
-  background-attachment: scroll !important;
-}
-
-/* Light mask so the cover stays visible while the title stays readable */
-#page-header.full_page::before {
-  background-color: rgba(10, 20, 30, 0.20) !important;
-}
-
-/* Keep the title block on the top layer, above the cover + mask */
-#page-header.full_page #site-info {
-  z-index: 3;
-}
-
-/* Centered title styled for the warm cover, top layer */
-#page-header.full_page #site-title {
-  color: #fff6e6 !important;
-  font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Source Han Sans SC", sans-serif !important;
-  font-weight: 700;
-  letter-spacing: 6px;
-  font-size: min(7.4em, 20vw) !important;
-  text-shadow: 0 2px 12px rgba(20, 40, 60, 0.55), 0 0 3px rgba(0, 0, 0, 0.35) !important;
-}
-@media (min-width: 768px) {
-  #page-header.full_page #site-title {
-    font-size: min(11.4em, 20vw) !important; /* 2x of previous 5.7em */
-  }
-}
-
-/* Keep the top nav readable over the cover */
-#page-header.full_page #blog-info .site-name,
-#page-header.full_page #menus .site-page,
-#page-header.full_page .menus-items-site .site-page {
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
-}
